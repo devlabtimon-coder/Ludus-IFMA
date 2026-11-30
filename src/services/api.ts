@@ -53,29 +53,21 @@ api.interceptors.response.use(
     const isVerifyRelated =
       url.includes("/auth/verify-email") ||
       url.includes("/auth/resend-email-code") ||
-      url.includes("/auth/verify-phone") ||
       url.includes("/auth/resend-code");
 
     if (status === 403 && !isVerifyRelated) {
       const storedUser = await SecureStore.getItemAsync("user");
       const user = storedUser ? JSON.parse(storedUser) : null;
 
-      if (code === "EMAIL_NOT_VERIFIED") {
+      // A verificação por telefone foi desativada: sem e-mail confirmado a API
+      // recusa o acesso, e a tela do código já abre com um código enviado.
+      if (code === "EMAIL_NOT_VERIFIED" || code === "ACCOUNT_NOT_VERIFIED") {
         showLudusAlert({
           type: "info",
-          title: "Verificação de E-mail",
-          message:
-            "Por favor, verifique seu e-mail para continuar utilizando o app.",
+          title: "Confirme seu e-mail",
+          message: "Enviamos um código para o seu e-mail. Digite-o para continuar usando o app.",
         });
-        goToVerify({ email: user?.email });
-      } else if (code === "PHONE_NOT_VERIFIED") {
-        showLudusAlert({
-          type: "info",
-          title: "Verificação de Telefone",
-          message:
-            "Por favor, verifique seu telefone para continuar utilizando o app.",
-        });
-        goToVerify({ phone: user?.phone });
+        goToVerify({ email: user?.email, send: true });
       }
     }
 

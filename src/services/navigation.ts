@@ -6,14 +6,15 @@ export function setRouter(router: Router) {
   routerRef = router;
 }
 
-export function goToVerify(params?: { email?: string; phone?: string }) {
+// Tela do código de e-mail. `send` pede para a tela enviar o código ao abrir.
+export function goToVerify(params?: { email?: string; send?: boolean }) {
   if (!routerRef) return;
 
   routerRef.replace({
     pathname: "/verify",
     params: {
       ...(params?.email ? { email: params.email } : {}),
-      ...(params?.phone ? { phone: params.phone } : {}),
+      ...(params?.send ? { send: "1" } : {}),
     },
   });
 }

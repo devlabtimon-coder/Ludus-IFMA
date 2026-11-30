@@ -29,10 +29,11 @@ function shouldShowExpand(body?: string) {
   return (body || "").trim().length > 60;
 }
 
-function metaForType(type: string) {
+function metaForType(type: string, kind?: string) {
   const t = (type || "").toUpperCase();
 
-  if (t.startsWith("RENTAL_"))
+  // Avisos de aluguel para admins (retirada, devolução, atraso, resumo do dia).
+  if (t.startsWith("RENTAL_") || String(kind || "").startsWith("ADMIN_"))
     return {
       icon: "dice-outline" as const,
       tone: "blue" as const,
@@ -92,7 +93,7 @@ export function NotificationItem({
   const isUnread = !item.readAt;
   const [expanded, setExpanded] = useState(false);
 
-  const meta = useMemo(() => metaForType(item.type), [item.type]);
+  const meta = useMemo(() => metaForType(item.type, item.data?.kind), [item.type, item.data?.kind]);
   const tint = useMemo(() => toneColor(meta.tone), [meta.tone]);
   const bg = useMemo(() => toneBg(meta.tone), [meta.tone]);
   const showExpand = useMemo(() => shouldShowExpand(item.body), [item.body]);

@@ -70,6 +70,25 @@ export default function VerifyForm() {
     }
   }, [email]);
 
+  // Conta que ainda não confirmou o e-mail (ex.: confirmada antes só pelo
+  // telefone): a tela já chega pedindo o código. Aviso de "aguarde" é ignorado,
+  // porque um código acabou de ser enviado.
+  const shouldSend = (Array.isArray(params.send) ? params.send[0] : params.send) === "1";
+  const sentOnOpen = useRef(false);
+  useEffect(() => {
+    if (!shouldSend || !email || sentOnOpen.current) return;
+    sentOnOpen.current = true;
+    api.post("/auth/resend-email-code", { email }).catch((error: any) => {
+      if (error?.response?.status === 429) return;
+      showAlert(
+        "error",
+        "Não foi possível enviar o código",
+        error?.response?.data?.error || "Toque em reenviar para tentar de novo.",
+      );
+      setIsCounting(false);
+    });
+  }, [shouldSend, email]);
+
   useEffect(() => {
     const showSub = Keyboard.addListener("keyboardDidShow", () => {
       setRenderHero(true);
@@ -231,8 +250,7 @@ export default function VerifyForm() {
 
       if (token && user) {
         await signInWithToken(token, user);
-        // 🔥 Atualizado para redirecionar para a home
-        router.replace("/home");
+        router.replace(user.role === "ADMIN" ? "/admin" : "/home");
         return;
       }
 
@@ -376,7 +394,7 @@ export default function VerifyForm() {
 
               <View style={{ marginBottom: 50, alignItems: "center" }}>
                 <Text style={{ color: "#535353", textAlign: "center" }}>
-                  Você poderá verificar seu telefone depois no perfil.
+                  Confira também a caixa de spam.
                 </Text>
               </View>
             </View>

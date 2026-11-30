@@ -1,5 +1,6 @@
 import "@react-native-firebase/app";
 import LudusAlert from "@/src/components/common/LudusAlert/LudusAlert";
+import { AdminRouteGuard } from "@/src/components/common/AdminRouteGuard";
 import { AuthProvider } from "@/src/contexts/AuthContext";
 import { FiltersProvider } from "@/src/contexts/FiltersContext";
 import { setAlertCallback } from "@/src/services/alert.service";
@@ -44,6 +45,7 @@ export default function Layout() {
               <Stack.Screen name="index" />
               <Stack.Screen name="home" />
             </Stack>
+            <AdminRouteGuard />
 
             <LudusAlert
               visible={alert.visible}

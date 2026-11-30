@@ -1,5 +1,5 @@
 import SplashBackground from "@/src/components/Splash/SplashBackground";
-import { useAuth } from "@/src/contexts/AuthContext";
+import { useAuth, homeRouteFor } from "@/src/contexts/AuthContext";
 import { useRouter } from "expo-router";
 import * as ExpoSplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -42,7 +42,7 @@ export default function SplashScreen() {
         useNativeDriver: false,
       }).start(() => {
         if (user) {
-          router.replace("/home");
+          router.replace(homeRouteFor(user));
         } else {
           router.replace("/onboarding");
         }

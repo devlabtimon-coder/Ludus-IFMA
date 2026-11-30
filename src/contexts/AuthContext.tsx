@@ -46,19 +46,26 @@ export type AuthUser = {
 
   registrationStatus?: "NOT_SUBMITTED" | "PENDING" | "APPROVED" | "REJECTED";
   rejectReason?: string | null;
+
+  // Admin: Administrador geral ou áreas liberadas (os avisos de aluguel vão para "RENTALS").
+  isSuperAdmin?: boolean;
+  adminAreas?: string[];
 };
 
-// A gestão do Ludus é feita pelo painel web; contas ADMIN não usam o app.
-export const ADMIN_NOT_ALLOWED = "ADMIN_NOT_ALLOWED";
-export const ADMIN_NOT_ALLOWED_MESSAGE =
-  "Contas de administrador devem usar o painel web do Ludus.";
+// Admin entra no app só para receber os avisos de aluguel (tela /admin); a
+// gestão continua no painel web.
+export const isAdminUser = (u?: { role?: Role } | null) => u?.role === "ADMIN";
+export const homeRouteFor = (u?: { role?: Role } | null) => (isAdminUser(u) ? "/admin" : "/home");
+
+// E-mail ainda não confirmado: o login não abre a sessão e o app leva à tela do código.
+export const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
 
 type AuthResult =
-  | { success: true }
-  | { success: false; message: string; code?: string };
+  | { success: true; role?: Role }
+  | { success: false; message: string; code?: string; email?: string };
 
 type GoogleAuthResult =
-  | { success: true; needsPhoneVerification: boolean }
+  | { success: true }
   | { success: false; message: string; code?: string };
 
 type AuthContextValue = {
@@ -93,20 +100,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             `Bearer ${storedToken}`;
 
           const parsedUser = JSON.parse(storedUser);
-          if (parsedUser?.role === "ADMIN") {
-            await logout();
-            return;
-          }
           setUser(parsedUser);
 
           try {
             const res = await api.get(`/users/me?t=${Date.now()}`);
 
             const freshUser = { ...parsedUser, ...res.data };
-            if (freshUser.role === "ADMIN") {
-              await logout();
-              return;
-            }
             setUser(freshUser);
             SecureStore.setItemAsync("user", JSON.stringify(freshUser)).catch(
               () => {},
@@ -176,13 +175,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error("Não foi possível carregar os dados do perfil.");
     }
 
-    if (userData.role === "ADMIN") {
-      await logout();
-      const error = new Error(ADMIN_NOT_ALLOWED_MESSAGE);
-      error.name = ADMIN_NOT_ALLOWED;
-      throw error;
-    }
-
     api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
 
     await SecureStore.setItemAsync("token", token);
@@ -229,18 +221,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         senha,
       });
 
-      const { token, user: userData } = response.data as {
+      const { token, user: userData, needsEmailVerification } = response.data as {
         token: string;
         user: AuthUser;
+        needsEmailVerification?: boolean;
       };
 
-      await signInWithToken(token, userData);
-      return { success: true };
-    } catch (error: any) {
-      if (error?.name === ADMIN_NOT_ALLOWED) {
-        return { success: false, message: error.message, code: ADMIN_NOT_ALLOWED };
+      if (needsEmailVerification) {
+        return {
+          success: false,
+          code: EMAIL_NOT_VERIFIED,
+          email: userData?.email,
+          message: "Confirme seu e-mail para entrar. Enviamos um código para ele.",
+        };
       }
 
+      await signInWithToken(token, userData);
+      return { success: true, role: userData.role };
+    } catch (error: any) {
       let message = "Erro ao conectar com o servidor";
 
       if (error?.response) {
@@ -257,27 +255,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.post("/auth/google", { idToken });
 
-      const {
-        token,
-        user: userData,
-        needsPhoneVerification,
-      } = res.data as {
+      const { token, user: userData } = res.data as {
         token: string;
         user: AuthUser;
-        needsPhoneVerification: boolean;
       };
 
       await signInWithToken(token, userData);
 
-      return {
-        success: true,
-        needsPhoneVerification: !!needsPhoneVerification,
-      };
+      return { success: true };
     } catch (error: any) {
-      if (error?.name === ADMIN_NOT_ALLOWED) {
-        return { success: false, message: error.message, code: ADMIN_NOT_ALLOWED };
-      }
-
       const message =
         error?.response?.data?.error || "Falha ao autenticar com Google.";
 

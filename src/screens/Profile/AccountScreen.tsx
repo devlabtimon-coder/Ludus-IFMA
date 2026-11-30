@@ -93,7 +93,6 @@ export default function AccountScreen() {
   const [phone, setPhone] = useState("");
 
   const [emailVerified, setEmailVerified] = useState(false);
-  const [phoneVerified, setPhoneVerified] = useState(false);
 
   const [avatar, setAvatar] = useState<string | null>(null);
   const [picture, setPicture] = useState<string | null>(null);
@@ -131,7 +130,6 @@ export default function AccountScreen() {
       setEmail(data.email || "");
       setPhone(formatPhone(data.phone || ""));
       setEmailVerified(!!data.emailVerified);
-      setPhoneVerified(!!data.phoneVerified);
       setAvatar(data.avatar || null);
       setPicture(data.picture || null);
       setPoints(data.points || 0);
@@ -171,7 +169,10 @@ export default function AccountScreen() {
 
     const isEmailValid = isIfmaMode || emailRegex.test(email);
 
-    return cleanName.length >= 3 && cleanPhone.length >= 10 && isEmailValid;
+    // Telefone é opcional: vazio ou com DDD (10 a 11 dígitos).
+    const isPhoneValid = cleanPhone.length === 0 || (cleanPhone.length >= 10 && cleanPhone.length <= 11);
+
+    return cleanName.length >= 3 && isPhoneValid && isEmailValid;
   }, [name, phone, email, isIfmaMode]);
 
   const displayName = name.trim() || user?.nome || user?.name || "Usuário";
@@ -198,8 +199,9 @@ export default function AccountScreen() {
       return;
     }
 
-    if (cleanPhone.length < 10) {
-      showAlert("info", "Telefone inválido", "Digite um telefone válido.");
+    // Telefone é opcional (só contato); se preenchido, precisa ter DDD.
+    if (cleanPhone.length > 0 && (cleanPhone.length < 10 || cleanPhone.length > 11)) {
+      showAlert("info", "Telefone inválido", "Digite o telefone com DDD ou deixe em branco.");
       return;
     }
 
@@ -229,7 +231,6 @@ export default function AccountScreen() {
           email: nextUser.email,
           phone: nextUser.phone,
           emailVerified: nextUser.emailVerified,
-          phoneVerified: nextUser.phoneVerified,
           avatar: nextUser.avatar,
           picture: nextUser.picture,
           role: nextUser.role,
@@ -241,7 +242,6 @@ export default function AccountScreen() {
         setEmail(nextUser.email || email);
         setPhone(formatPhone(nextUser.phone || ""));
         setEmailVerified(!!nextUser.emailVerified);
-        setPhoneVerified(!!nextUser.phoneVerified);
         setAvatar(nextUser.avatar || null);
         setPicture(nextUser.picture || null);
         setPoints(nextUser.points || 0);
@@ -320,16 +320,6 @@ export default function AccountScreen() {
                 />
 
                 <AccountStatusPill
-                  icon={
-                    phoneVerified ? "checkmark-circle" : "alert-circle-outline"
-                  }
-                  text={
-                    phoneVerified ? "Telefone verificado" : "Telefone pendente"
-                  }
-                  ok={phoneVerified}
-                />
-
-                <AccountStatusPill
                   icon="shield-checkmark-outline"
                   text={
                     authProvider === "GOOGLE" ? "Login Google" : "Login local"
@@ -380,43 +370,6 @@ export default function AccountScreen() {
                   title="Alterar senha"
                   subtitle="Atualize sua senha de acesso"
                   onPress={() => router.push("/profile/change-password")}
-                />
-
-                <AccountActionRow
-                  icon="call-outline"
-                  title="Verificar telefone"
-                  subtitle={
-                    phoneVerified
-                      ? "Seu telefone já está verificado"
-                      : "Confirme seu número de telefone"
-                  }
-                  accent={phoneVerified ? "blue" : "yellow"}
-                  onPress={() => {
-                    if (phoneVerified) {
-                      showAlert(
-                        "info",
-                        "Tudo certo",
-                        "Seu telefone já está verificado.",
-                      );
-                      return;
-                    }
-
-                    const cleanPhone = phone.replace(/\D/g, "");
-
-                    if (cleanPhone.length < 10) {
-                      showAlert(
-                        "info",
-                        "Telefone inválido",
-                        "Informe um telefone válido antes de verificar.",
-                      );
-                      return;
-                    }
-
-                    router.push({
-                      pathname: "/verify",
-                      params: { phone: cleanPhone },
-                    });
-                  }}
                 />
 
                 <AccountActionRow
