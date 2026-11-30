@@ -18,9 +18,24 @@ export function HomeCard({
 }) {
   const forYouGames = forYou.slice(0, 8);
   const mostRentedGames = mostRented.slice(0, 3);
+  // A API manda "novidades" como coleção; aqui ela abre a home, antes de "Para Você".
+  const novidades = collections.find((c) => c.id === "novidades" && c.games.length > 0);
+  const otherCollections = collections.filter((c) => c.id !== "novidades");
 
   return (
     <View style={styles.card}>
+      {novidades ? (
+        <View style={styles.firstCollection}>
+          <View style={styles.collectionHeader}>
+            <Text style={styles.sectionTitle}>{novidades.title}</Text>
+            {novidades.subtitle ? (
+              <Text style={styles.sectionSubtitle}>{novidades.subtitle}</Text>
+            ) : null}
+          </View>
+          <GameCarousel data={novidades.games} />
+        </View>
+      ) : null}
+
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Para Você</Text>
         <Pressable onPress={onSeeAll} hitSlop={10}>
@@ -29,7 +44,7 @@ export function HomeCard({
       </View>
       <GameCarousel data={forYouGames} />
 
-      {collections.map((collection) => (
+      {otherCollections.map((collection) => (
         <View key={collection.id} style={styles.collectionContainer}>
           <View style={styles.collectionHeader}>
             <Text style={styles.sectionTitle}>{collection.title}</Text>
@@ -87,6 +102,9 @@ const styles = StyleSheet.create({
   },
   collectionContainer: {
     marginTop: 24,
+  },
+  firstCollection: {
+    marginBottom: 24,
   },
   collectionHeader: {
     marginBottom: 12,

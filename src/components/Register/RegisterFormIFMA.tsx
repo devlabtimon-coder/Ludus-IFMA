@@ -131,11 +131,12 @@ export default function RegisterFormIFMA() {
         "Use o padrão de aluno (ex: 20241INF.TMN0021) ou o seu SIAPE (7 dígitos).",
       );
     }
-    if (cleanPhone.length < 10) {
+    // Telefone é opcional (só contato); se preenchido, precisa ter DDD.
+    if (cleanPhone.length > 0 && (cleanPhone.length < 10 || cleanPhone.length > 11)) {
       return showAlert(
         "info",
-        "Telefone obrigatório",
-        "Digite um número de telefone válido com DDD (WhatsApp).",
+        "Telefone inválido",
+        "Digite o telefone com DDD (WhatsApp) ou deixe em branco.",
       );
     }
 
@@ -326,7 +327,7 @@ export default function RegisterFormIFMA() {
           É o mesmo usuário que você usa para entrar no SUAP.
         </Text>
 
-        <Text style={styles.label}>Telefone</Text>
+        <Text style={styles.label}>Telefone (opcional)</Text>
         <TextInput
           ref={phoneRef}
           style={styles.input}

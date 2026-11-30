@@ -1,13 +1,6 @@
 import VerifyForm from "@/src/components/Verify/VerifyForm";
-import VerifyPhoneForm from "@/src/components/Verify/VerifyPhoneForm";
-import { useLocalSearchParams } from "expo-router";
 
+// A verificação por telefone foi desativada: a conta é confirmada pelo e-mail.
 export default function Verify() {
-  const params = useLocalSearchParams();
-
-  if (params.phone) {
-    return <VerifyPhoneForm />;
-  }
-
   return <VerifyForm />;
 }

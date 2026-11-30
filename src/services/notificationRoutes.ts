@@ -15,8 +15,12 @@ function normalizeRoute(route: string, gameId?: unknown): string | null {
   return path;
 }
 
+// Avisos para admins apontam para telas do painel web; no app, abrem a tela de avisos.
+const PANEL_ROUTES = /^\/(emprestimos|cadastro|usuarios|acervo)(\/|\?|$)/;
+
 export function resolveNotificationRoute(data: any): string | null {
   const route = typeof data?.route === "string" ? data.route.trim() : "";
+  if (String(data?.kind || "").startsWith("ADMIN_") || PANEL_ROUTES.test(route)) return "/admin";
   if (route) return normalizeRoute(route, data?.gameId);
 
   if (data?.gameId) return `/game/${encodeURIComponent(String(data.gameId))}`;

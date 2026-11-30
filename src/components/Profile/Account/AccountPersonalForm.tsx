@@ -38,7 +38,7 @@ export function AccountPersonalForm({
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.label}>Telefone</Text>
+        <Text style={styles.label}>Telefone (opcional)</Text>
 
         <View style={styles.inputWrap}>
           <TextInput
